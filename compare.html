@@ -1,0 +1,197 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Сравнение менеджеров паролей</title>
+
+<style>
+:root{
+  --bg-dark: linear-gradient(135deg,#0f1724,#16213e);
+  --bg-light: #f5f7fb;
+  --card-dark: rgba(255,255,255,0.04);
+  --card-light: #fff;
+  --text-dark: #fff;
+  --text-light: #1f2937;
+  --accent: #00d4ff;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial;
+  background:var(--bg-dark); color:var(--text-dark); text-align:center; transition:all .25s;
+  display:flex; flex-direction:column; min-height:100vh;
+}
+body.light{ background:var(--bg-light); color:var(--text-light) }
+
+.header{ width:100%; padding:18px 24px; display:flex; justify-content:space-between; align-items:center; }
+.header .navlinks { display:flex; gap:18px; align-items:center; justify-content:center; flex:1; }
+.header a{ color:inherit; text-decoration:none; font-weight:600; padding:8px 12px; border-radius:8px; }
+.header .theme-btn{ background:transparent; border:1px solid rgba(255,255,255,0.08); color:inherit; padding:8px 12px; border-radius:10px; cursor:pointer; }
+
+.container{ max-width:1000px; margin:36px auto; padding:28px; border-radius:12px; background: linear-gradient(180deg, rgba(255,255,255,0.01), transparent); box-shadow:0 8px 30px rgba(2,6,23,0.5); }
+body.light .container{ box-shadow:0 6px 18px rgba(16,24,40,0.05) }
+
+.controls{ display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:12px; align-items:center }
+select{ padding:10px 12px; border-radius:8px; border:none; min-width:180px; background:rgba(255,255,255,0.02); color:inherit }
+button.compare-btn{ padding:10px 14px; border-radius:10px; border:none; background:var(--accent); cursor:pointer; font-weight:700 }
+
+.result-box{ margin-top:20px; text-align:center; overflow:auto }
+table{ width:100%; border-collapse:collapse; margin-top:12px; min-width:520px }
+th,td{ padding:12px; border:1px solid rgba(255,255,255,0.06); text-align:center; background:rgba(255,255,255,0.02) }
+body.light th, body.light td{ border-color:rgba(0,0,0,0.06); background: rgba(255,255,255,0.9) }
+
+.note{ margin-top:10px; opacity:0.9 }
+
+/* responsive */
+@media(max-width:720px){
+  .container{ margin:20px 12px; padding:18px }
+  table{ font-size:14px }
+  select{ min-width:140px }
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div style="font-weight:700;">PassCompare</div>
+  <nav class="navlinks" aria-label="Навигация">
+    <a href="index.html">Главная</a>
+    <a href="managers.html">Менеджеры</a>
+    <a href="compare.html">Сравнение</a>
+  </nav>
+  <button id="themeBtn" class="theme-btn" aria-label="Переключить тему">Тёмная тема</button>
+</header>
+
+<main class="container">
+  <h1 style="margin:0">Сравнение менеджеров паролей</h1>
+  <p style="opacity:.9; margin-top:8px;">Выберите два менеджера для сравнения — вы сможете сразу увидеть отличия по основным критериям.</p>
+
+  <div class="controls" role="region" aria-label="Выбор менеджеров">
+    <select id="manager1" aria-label="Первый менеджер"></select>
+    <select id="manager2" aria-label="Второй менеджер"></select>
+    <button class="compare-btn" id="compareBtn">Сравнить</button>
+  </div>
+
+  <div class="result-box" id="result"></div>
+  <div class="note" id="note"></div>
+</main>
+
+<div style="margin-top:auto; padding:14px; font-size:13px; opacity:.75">© 2026 PassCompare</div>
+
+<script>
+/* данные (те же, что и на странице managers) */
+const managers = {
+  "LastPass": {
+    type: "Облачный",
+    price: "бесплатно (огр.) / премиум от $3/мес",
+    features: "Семейный план, Dark Web мониторинг",
+    security: "Сквозное шифрование, MFA",
+    url: "https://www.lastpass.com/"
+  },
+  "1Password": {
+    type: "Облачный + локальная синхр.",
+    price: "от $2.99/мес",
+    features: "Travel Mode, Watchtower, отличный UX",
+    security: "Секретный ключ + мастер-пароль",
+    url: "https://1password.com/"
+  },
+  "Bitwarden": {
+    type: "Облачный / self-hosting",
+    price: "бесплатно, премиум от $10/год",
+    features: "Открытый код, self-hosting",
+    security: "Независимые аудиты",
+    url: "https://bitwarden.com/"
+  },
+  "KeePass": {
+    type: "Локальный",
+    price: "полностью бесплатно",
+    features: "Полный контроль, плагины",
+    security: "Хранение только на ваших устройствах",
+    url: "https://keepass.info/"
+  },
+  "Dashlane": {
+    type: "Облачный",
+    price: "премиум",
+    features: "VPN в премиум-плане",
+    security: "Современное шифрование",
+    url: "https://www.dashlane.com/"
+  },
+  "RoboForm": {
+    type: "Облачный",
+    price: "есть бесплатная версия",
+    features: "Долгая история на рынке, удобный автозаполн.",
+    security: "Надёжное шифрование",
+    url: "https://www.roboform.com/"
+  }
+};
+
+/* заполнение select-ов */
+const sel1 = document.getElementById('manager1');
+const sel2 = document.getElementById('manager2');
+function populateSelects(){
+  sel1.innerHTML = '';
+  sel2.innerHTML = '';
+  for(const name of Object.keys(managers)){
+    const o1 = document.createElement('option'); o1.value = name; o1.text = name; sel1.appendChild(o1);
+    const o2 = document.createElement('option'); o2.value = name; o2.text = name; sel2.appendChild(o2);
+  }
+  // по умолчанию выбрать разные
+  sel1.selectedIndex = 0;
+  sel2.selectedIndex = Math.min(1, Object.keys(managers).length-1);
+}
+
+/* сравнение */
+function compareManagers(){
+  const aName = sel1.value;
+  const bName = sel2.value;
+  const result = document.getElementById('result');
+  const note = document.getElementById('note');
+
+  if(!aName || !bName){ note.textContent = 'Выберите два менеджера.'; result.innerHTML=''; return; }
+  if(aName === bName){
+    note.textContent = 'Вы выбрали один и тот же менеджер — выберите разные для сравнения.';
+    result.innerHTML = '';
+    return;
+  }
+
+  note.textContent = '';
+  const a = managers[aName];
+  const b = managers[bName];
+
+  result.innerHTML = `
+    <table aria-live="polite">
+      <tr><th>Критерий</th><th>${aName}</th><th>${bName}</th></tr>
+      <tr><td>Тип</td><td>${a.type}</td><td>${b.type}</td></tr>
+      <tr><td>Цена</td><td>${a.price}</td><td>${b.price}</td></tr>
+      <tr><td>Особенности</td><td>${a.features}</td><td>${b.features}</td></tr>
+      <tr><td>Безопасность</td><td>${a.security}</td><td>${b.security}</td></tr>
+      <tr><td>Ссылка</td><td><a href="${a.url}" target="_blank" rel="noopener">Официальный сайт</a></td><td><a href="${b.url}" target="_blank" rel="noopener">Официальный сайт</a></td></tr>
+    </table>
+  `;
+}
+
+/* --- тема (сохранение между страницами) --- */
+const themeKey = 'pc_theme';
+function updateThemeButton(){
+  const btn = document.getElementById('themeBtn');
+  if(!btn) return;
+  btn.textContent = document.body.classList.contains('light') ? 'Светлая тема' : 'Тёмная тема';
+}
+function setTheme(theme){
+  if(theme === 'light') document.body.classList.add('light'); else document.body.classList.remove('light');
+  try{ localStorage.setItem(themeKey, theme); }catch(e){}
+  updateThemeButton();
+}
+function toggleTheme(){ setTheme(document.body.classList.contains('light') ? 'dark' : 'light'); }
+
+/* init */
+(function(){
+  try{ setTheme(localStorage.getItem(themeKey) || 'dark'); }catch(e){ setTheme('dark'); }
+  populateSelects();
+  document.getElementById('compareBtn').addEventListener('click', compareManagers);
+  const btn = document.getElementById('themeBtn'); if(btn) btn.addEventListener('click', toggleTheme);
+})();
+</script>
+</body>
+</html>

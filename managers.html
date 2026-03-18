@@ -1,0 +1,167 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Менеджеры паролей — Список</title>
+
+<style>
+:root{
+  --bg-dark: linear-gradient(135deg,#0f1724,#16213e);
+  --bg-light: #f5f7fb;
+  --card-dark: rgba(255,255,255,0.04);
+  --card-light: #fff;
+  --text-dark: #fff;
+  --text-light: #1f2937;
+  --accent: #00d4ff;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial;
+  background:var(--bg-dark); color:var(--text-dark); text-align:center; transition:all .25s;
+  display:flex; flex-direction:column; min-height:100vh;
+}
+body.light{ background:var(--bg-light); color:var(--text-light) }
+
+/* header/nav — одинаково */
+.header{ width:100%; padding:18px 24px; display:flex; justify-content:space-between; align-items:center; }
+.header .navlinks { display:flex; gap:18px; align-items:center; justify-content:center; flex:1; }
+.header a{ color:inherit; text-decoration:none; font-weight:600; padding:8px 12px; border-radius:8px; }
+.header .theme-btn{ background:transparent; border:1px solid rgba(255,255,255,0.08); color:inherit; padding:8px 12px; border-radius:10px; cursor:pointer; }
+
+/* main */
+.container{ max-width:1000px; margin:36px auto; padding:28px; border-radius:12px; background: linear-gradient(180deg, rgba(255,255,255,0.01), transparent); box-shadow:0 8px 30px rgba(2,6,23,0.5); }
+body.light .container{ box-shadow:0 6px 18px rgba(16,24,40,0.05) }
+
+/* grid of cards */
+.grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:18px; align-items:start; margin-top:18px }
+.card{ background:var(--card-dark); padding:18px; border-radius:12px; text-align:left; transition:transform .18s, box-shadow .18s; color:inherit }
+body.light .card{ background:var(--card-light) }
+.card h3{ margin:0 0 8px; font-size:20px }
+.card p{ margin:0 0 12px; color:inherit; opacity:0.95; line-height:1.45 }
+.card a{ display:inline-block; padding:8px 12px; background:var(--accent); color:#000; text-decoration:none; border-radius:8px; font-weight:700 }
+.card:hover{ transform:translateY(-6px); box-shadow:0 14px 30px rgba(0,0,0,0.25) }
+
+/* footer */
+.footer{ margin-top:auto; padding:18px; font-size:13px; opacity:0.75 }
+
+/* responsive */
+@media(max-width:700px){
+  .header{padding:12px}
+  .container{margin:20px 12px; padding:18px}
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div style="font-weight:700;">PassCompare</div>
+  <nav class="navlinks" aria-label="Главная навигация">
+    <a href="index.html">Главная</a>
+    <a href="managers.html">Менеджеры</a>
+    <a href="compare.html">Сравнение</a>
+  </nav>
+  <button id="themeBtn" class="theme-btn" aria-label="Переключить тему">Тёмная тема</button>
+</header>
+
+<main class="container">
+  <h1 style="margin:0">Популярные менеджеры паролей</h1>
+  <p style="opacity:.9; margin-top:10px; text-align:center; max-width:720px; margin-left:auto; margin-right:auto;">
+    Краткое описание — преимущества и ссылка на официальный сайт. Нажмите «Скачать», чтобы перейти на официальный ресурс.
+  </p>
+
+  <div id="grid" class="grid" role="list"></div>
+</main>
+
+<div class="footer">© 2026 PassCompare — образовательный проект</div>
+
+<script>
+/* данные менеджеров */
+const managers = {
+  "LastPass": {
+    type: "Облачный",
+    price: "бесплатно (огр.) / премиум от $3/мес",
+    features: "Удобный интерфейс, семейный план, мониторинг утечек (dark web)",
+    security: "Сквозное шифрование, многофакторная аутентификация",
+    url: "https://www.lastpass.com/"
+  },
+  "1Password": {
+    type: "Облачный с опцией локальной синхр.",
+    price: "от $2.99/мес",
+    features: "Travel Mode, Watchtower, отличный UX",
+    security: "Секретный ключ + мастер-пароль",
+    url: "https://1password.com/"
+  },
+  "Bitwarden": {
+    type: "Облачный / self-hosting",
+    price: "бесплатно, премиум от $10/год",
+    features: "Открытый код, self-hosting, прозрачность",
+    security: "Независимые аудиты, открытая политика безопасности",
+    url: "https://bitwarden.com/"
+  },
+  "KeePass": {
+    type: "Локальный",
+    price: "полностью бесплатно",
+    features: "Полный контроль над данными, плагины",
+    security: "Данные только на ваших устройствах",
+    url: "https://keepass.info/"
+  },
+  "Dashlane": {
+    type: "Облачный",
+    price: "премиум-решение",
+    features: "Встроенный VPN (в премиум)",
+    security: "Современные протоколы шифрования",
+    url: "https://www.dashlane.com/"
+  },
+  "RoboForm": {
+    type: "Облачный",
+    price: "есть бесплатная версия",
+    features: "Один из пионеров отрасли, удобные автозаполнения",
+    security: "Надёжное шифрование",
+    url: "https://www.roboform.com/"
+  }
+};
+
+/* рендер карточек */
+function renderCards(){
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  Object.keys(managers).forEach(name => {
+    const m = managers[name];
+    const card = document.createElement('article');
+    card.className = 'card';
+    card.innerHTML = `
+      <h3>${name}</h3>
+      <p style="margin-bottom:6px;"><strong>Тип:</strong> ${m.type}</p>
+      <p style="margin-bottom:6px;"><strong>Цена:</strong> ${m.price}</p>
+      <p style="margin-bottom:10px;"><strong>Особенности:</strong> ${m.features}</p>
+      <a href="${m.url}" target="_blank" rel="noopener">Скачать / Официальный сайт</a>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+/* --- тема: сохраняется --- */
+const themeKey = 'pc_theme';
+function updateThemeButton(){
+  const btn = document.getElementById('themeBtn');
+  if(!btn) return;
+  btn.textContent = document.body.classList.contains('light') ? 'Светлая тема' : 'Тёмная тема';
+}
+function setTheme(theme){
+  if(theme==='light') document.body.classList.add('light'); else document.body.classList.remove('light');
+  try{ localStorage.setItem(themeKey, theme); }catch(e){}
+  updateThemeButton();
+}
+function toggleTheme(){ setTheme(document.body.classList.contains('light') ? 'dark' : 'light'); }
+
+(function init(){
+  try{ setTheme(localStorage.getItem(themeKey) || 'dark'); }catch(e){ setTheme('dark'); }
+  const btn = document.getElementById('themeBtn'); if(btn) btn.addEventListener('click', toggleTheme);
+  renderCards();
+})();
+</script>
+
+</body>
+</html>
